@@ -2,6 +2,14 @@
 
 PostgreSQL/PostGIS SQL, async FastAPI radius search and participant-authorized chat, plus a runnable React/Tailwind/Mapbox PWA frontend.
 
+## Vercel Services
+
+Import the GitHub repository as one Vercel project with the root directory set to the repository root. The root `vercel.json` serves the Vite marketplace at `/`, routes `/api/*` to FastAPI, and keeps the Next.js placeholder internal. The browser uses same-origin API and WebSocket URLs. Vite's localhost proxy is for standalone development from `frontend`.
+
+For live mode, set `DATABASE_URL`, `REDIS_URL`, `CURSOR_SIGNING_KEY`, and `ALLOWED_ORIGINS` in the appropriate Vercel environments and apply the database migrations below. Set `ALLOWED_ORIGINS` to a JSON array of exact origins, for example `["https://your-domain.example"]`. Set `VITE_MAPBOX_ACCESS_TOKEN` before the frontend build to enable the live map. Live chat also requires the login integration described below.
+
+Run `vercel dev` from the repository root to test the combined routing. For local API testing, use development database and Redis credentials and include the exact origin printed by the CLI in `ALLOWED_ORIGINS`.
+
 ## Database layer
 
 Run `database/001_schema.sql` once as a migration administrator with PostGIS installation permission. It creates users, hashed sessions, livestock listings, conversation participants, durable messages and a chat relay outbox. This is a fresh-schema migration; adapt it through your existing migration system if those tables already exist. Do not rerun it against a migrated schema.

@@ -18,7 +18,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
-from .cursors import decode_cursor, encode_cursor, fingerprint
+if __package__:
+    from .cursors import decode_cursor, encode_cursor, fingerprint
+else:
+    from cursors import decode_cursor, encode_cursor, fingerprint
 
 log = logging.getLogger("pudi")
 SEARCH_SQL = Path(__file__).with_name("search.sql").read_text()

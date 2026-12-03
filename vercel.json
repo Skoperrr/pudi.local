@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "nextjs"
+    },
+    "backend": {
+      "root": "pudi-advanced/backend",
+      "framework": "fastapi",
+      "entrypoint": "asgi:app"
+    },
+    "frontend": {
+      "root": "pudi-advanced/frontend",
+      "framework": "vite",
+      "installCommand": "npm ci"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": { "service": "backend" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "frontend" }
+    }
+  ]
+}
