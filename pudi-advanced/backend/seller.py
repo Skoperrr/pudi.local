@@ -1,6 +1,8 @@
 """Seller listings: only authenticated owners, with public town centres."""
+import json
 import re
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -11,23 +13,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 Category = Literal["cattle", "sheep", "goats"]
 Purpose = Literal["breeding", "slaughter", "ceremonial", "lobola"]
 
-# Approximate Limpopo town centres (longitude, latitude), never collection addresses.
-# Keep paired with the public pilot towns in frontend/src/towns.ts.
-SELLER_TOWNS = {
-    "Bela-Bela": (28.295, -24.885),
-    "Giyani": (30.718, -23.303),
-    "Jane Furse": (29.87, -24.761),
-    "Lebowakgomo": (29.482, -24.294),
-    "Lephalale": (27.744, -23.683),
-    "Louis Trichardt (Makhado)": (29.904, -23.043),
-    "Modimolle": (28.407, -24.702),
-    "Mokopane": (29.009, -24.184),
-    "Musina": (30.041, -22.349),
-    "Phalaborwa": (31.141, -23.948),
-    "Polokwane": (29.4689, -23.9045),
-    "Thohoyandou": (30.485, -22.945),
-    "Tzaneen": (30.163, -23.833),
-}
+# Approximate town centres (longitude, latitude), never collection addresses.
+with Path(__file__).with_name("town-catalog.json").open(encoding="utf-8") as catalog_file:
+    SELLER_TOWNS = {
+        town["label"]: (town["longitude"], town["latitude"])
+        for town in json.load(catalog_file)
+    }
 
 HOST_RE = re.compile(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
@@ -71,7 +62,7 @@ class ListingIn(BaseModel):
     @classmethod
     def known_town(cls, value: str) -> str:
         if value not in SELLER_TOWNS:
-            raise ValueError("Choose a supported Limpopo pickup town.")
+            raise ValueError("Choose a supported South African pickup town.")
         return value
 
     @field_validator("purpose")

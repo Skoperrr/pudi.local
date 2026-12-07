@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import DemoChat from "./DemoChat";
-import { DEFAULT_TOWN, LIMPOPO_TOWNS, type SearchArea } from "./towns";
-import "./townSearch.css";
+import { DEFAULT_TOWN, townCaption, type SearchArea, type Town } from "./towns";
+import TownPicker from "./TownPicker";
 const DemoMap = lazy(() => import("./DemoMap"));
 import { useNearbyListings } from "./useNearbyListings";
 const LivestockMap = lazy(() => import("./LivestockMap"));
@@ -69,9 +69,7 @@ export default function App() {
     setParams((current) => ({ ...current, latitude: next.latitude, longitude: next.longitude }));
   }
 
-  function selectTown(id: string) {
-    const town = LIMPOPO_TOWNS.find((entry) => entry.id === id);
-    if (!town) return;
+  function selectTown(town: Town) {
     geoRequest.current++;
     setLocating(false);
     setLocationNotice("");
@@ -120,13 +118,7 @@ export default function App() {
             <h1>Good stock.<br /><em>Closer to home.</em></h1>
             <p className="hero-intro">Cattle, sheep and pudi from farmers around you. Find your next herd, one local connection at a time.</p>
             <form className="hero-search town-search" aria-label="Find livestock by area" onSubmit={(event) => { event.preventDefault(); document.getElementById("marketplace")?.scrollIntoView(); document.getElementById("marketplace-heading")?.focus({ preventScroll: true }); }}>
-              <label>
-                <span>Search area</span>
-                <select value={area.id} onChange={(event) => selectTown(event.currentTarget.value)}>
-                  {area.id === "current-location" && <option value={area.id}>{area.label}</option>}
-                  {LIMPOPO_TOWNS.map((town) => <option value={town.id} key={town.id}>{town.label}</option>)}
-                </select>
-              </label>
+              <TownPicker label="Search area" area={area} onSelect={selectTown} />
               <label>
                 <span>Distance</span>
                 <select value={params.radiusKm} onChange={(event) => setRadius(Number(event.currentTarget.value))}>
@@ -137,7 +129,7 @@ export default function App() {
             </form>
             <div className="location-options">
               <button type="button" className="text-button" onClick={useMyLocation} disabled={locating}>{locating ? "Finding your location…" : "Use my location"}</button>
-              <span>Select a Limpopo town or use your device’s location.</span>
+              <span>Choose a South African town or use your device’s location.</span>
             </div>
             {locationNotice && <p className="hero-hint" role="status">{locationNotice}</p>}
             {demo && <p className="hero-hint"><span aria-hidden="true">⌖</span> Demo listings are fictional and concentrated in Limpopo.</p>}
@@ -175,7 +167,7 @@ export default function App() {
 
         <section id="marketplace" className="marketplace-section" aria-labelledby="marketplace-heading">
           <div className="section-heading-row">
-            <div><p className="eyebrow rust-eyebrow">Search area: {area.label}</p><h2 id="marketplace-heading" tabIndex={-1}>Fresh finds, familiar places.</h2></div>
+            <div><p className="eyebrow rust-eyebrow">Search area: {townCaption(area)}</p><h2 id="marketplace-heading" tabIndex={-1}>Fresh finds, familiar places.</h2></div>
             <a href="#marketplace" className="underlined-link">Explore the marketplace <span aria-hidden="true">↗</span></a>
           </div>
 
@@ -217,7 +209,7 @@ export default function App() {
           <aside className="safety-card"><span aria-hidden="true" className="safety-icon">◇</span><div><h3>A good connection starts with good questions.</h3><p>Speak to the seller, request health and ownership records, and arrange an inspection. Take the time to know what you’re buying.</p></div></aside>
         </section>
       </main>
-      <footer className="site-footer"><a href="#top" className="brand">pudi<span>.</span></a><p>Local livestock. Thoughtful connections.</p><span>⌖ &nbsp;Limpopo, South Africa</span></footer>
+      <footer className="site-footer"><a href="#top" className="brand">pudi<span>.</span></a><p>Local livestock. Thoughtful connections.</p><span>⌖ &nbsp;South Africa</span><a href="https://www.geonames.org/">Town data by GeoNames</a></footer>
 
       <dialog ref={dialog} onCancel={() => setSelected(null)} onClick={(e) => { if (e.target === dialog.current) setSelected(null); }} aria-labelledby="detail-title" className="listing-dialog">
         {selected && <><button aria-label="Close listing" onClick={() => setSelected(null)} className="dialog-close">×</button>{demo && <p className="dialog-label">Sample listing · Not for sale</p>}<h2 id="detail-title">{selected.properties.title}</h2><p className="dialog-price">{money(selected.properties.price_cents)} <small>/ animal</small></p><p className="dialog-meta">Approximate pickup: {selected.properties.town} · {selected.properties.quantity} available</p><p className="dialog-meta">{selected.properties.breed}{selected.properties.age_months != null && ` · ${selected.properties.age_months} months old`}{!demo && ` · ${confirmedAvailability(selected.properties.availability_confirmed_at)}`}</p><p className="dialog-safety">Identity verification does not establish animal ownership or health. Ask for records and inspect livestock before agreeing a purchase.</p>{demo ? <DemoChat key={selected.id} /> : auth.status === "authenticated"
