@@ -4,6 +4,7 @@ export type SearchArea = { id: string; label: string; latitude: number; longitud
 export type Town = SearchArea & { province: string; aliases?: string[] };
 
 export const SOUTH_AFRICAN_TOWNS: readonly Town[] = catalog;
+export const PROVINCES = [...new Set(SOUTH_AFRICAN_TOWNS.map(({ province }) => province))].sort();
 export const DEFAULT_TOWN = SOUTH_AFRICAN_TOWNS.find((town) => town.id === "polokwane")!;
 
 const provinceCentres = [
@@ -24,11 +25,14 @@ const index = SOUTH_AFRICAN_TOWNS.map((town) => {
   return { town, names, words: normalize([town.province, ...names].join(" ")).split(" ") };
 });
 
-export function searchTowns(input: string) {
+export function searchTowns(input: string, province?: string) {
   const query = normalize(input);
-  if (!query) return suggestedTowns;
+  if (!query) return province
+    ? SOUTH_AFRICAN_TOWNS.filter((town) => town.province === province)
+    : suggestedTowns;
   const terms = query.split(" ");
   return index.flatMap(({ town, names, words }) => {
+    if (province && town.province !== province) return [];
     if (!terms.every((term) => words.some((word) => word.startsWith(term)))) return [];
     const rank = names.includes(query) ? 0 : names.some((name) => name.startsWith(query)) ? 1 : 2;
     return [{ town, rank }];

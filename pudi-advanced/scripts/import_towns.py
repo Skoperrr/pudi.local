@@ -27,6 +27,10 @@ PILOT = {
     "949224": ("thohoyandou", "Thohoyandou", -22.945, 30.485),
     "946973": ("tzaneen", "Tzaneen", -23.833, 30.163),
 }
+# The Tshwane place has no population value in the GeoNames dump.
+EXTRA_PLACES = {"979635"}
+# Existing listings may already store the unqualified name for this location.
+PRESERVED_LABELS = {"13527169"} | {value[0] for value in PILOT.values()}
 NAMES = {"980595": "Mahikeng"}
 ALIASES = {
     "939270": ["Witbank"], "946058": ["Umtata"], "946877": ["Uitenhage"],
@@ -46,7 +50,7 @@ def build_catalog(archive):
         # The Mogwase administrative-seat record duplicates the populated town.
         if country != "ZA" or province not in PROVINCES or ident == "974932":
             continue
-        if ident not in PILOT and not (feature_class == "P" and (
+        if ident not in PILOT and ident not in EXTRA_PLACES and not (feature_class == "P" and (
             feature in ADMIN_SEATS or (feature == "PPL" and population >= 500)
         )):
             continue
@@ -62,9 +66,7 @@ def build_catalog(archive):
         raise ValueError("Source is missing an existing pilot town")
     counts = Counter(town["label"].casefold() for town in towns)
     for town in towns:
-        if counts[town["label"].casefold()] > 1 and town["id"] not in {
-            value[0] for value in PILOT.values()
-        }:
+        if counts[town["label"].casefold()] > 1 and town["id"] not in PRESERVED_LABELS:
             town["label"] = f'{town["label"]} ({town["province"]})'
     if len({town["label"].casefold() for town in towns}) != len(towns):
         raise ValueError("Duplicate town labels need further disambiguation")

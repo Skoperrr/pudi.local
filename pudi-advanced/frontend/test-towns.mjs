@@ -27,6 +27,14 @@ test("town search disambiguates names and recognises former names", () => {
   assert.equal(searchTowns("zzz no place").length, 0);
 });
 
+test("town search limits results to the selected province", () => {
+  assert.deepEqual(searchTowns("", "Gauteng"), SOUTH_AFRICAN_TOWNS.filter(({ province }) => province === "Gauteng"));
+  assert.deepEqual(searchTowns("middelburg", "Mpumalanga").map(({ label }) => label), ["Middelburg (Mpumalanga)"]);
+  assert.equal(searchTowns("cape town", "Gauteng").length, 0);
+  assert.equal(searchTowns("mamelodi", "Gauteng")[0].id, "979635");
+  assert.equal(searchTowns("mamelodi", "Mpumalanga")[0].label, "Mamelodi");
+});
+
 test("the default town uses the same search centre as the original demo", () => {
   assert.equal(DEFAULT_TOWN.id, "polokwane");
   assert.equal(DEFAULT_TOWN.latitude, DEMO_ORIGIN.latitude);

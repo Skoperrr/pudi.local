@@ -1,8 +1,11 @@
 .hero-search.town-search {
   display: grid;
-  grid-template-columns: minmax(7rem, 1fr) minmax(5rem, auto) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: end;
-  gap: .55rem;
+  gap: .65rem;
+}
+.town-search > .town-picker {
+  grid-column: 1 / -1;
 }
 .town-search label {
   display: grid;
@@ -11,7 +14,8 @@
   font-size: .8rem;
   font-weight: 650;
 }
-.town-search select {
+.town-search select,
+.town-picker select {
   width: 100%;
   min-width: 0;
   min-height: 2.75rem;
@@ -23,7 +27,13 @@
 }
 .town-search .primary-button {
   min-height: 2.75rem;
-  white-space: nowrap;
+  justify-content: center;
+  padding-inline: .45rem;
+}
+.town-search .primary-button:disabled {
+  opacity: .65;
+  cursor: default;
+  transform: none;
 }
 .location-options {
   display: flex;
@@ -48,32 +58,36 @@
 .optional-area-map p {
   margin: .5rem 0 0;
 }
-@media (max-width: 550px) {
-  .hero-search.town-search {
-    grid-template-columns: minmax(0, 1fr) minmax(5rem, auto);
-  }
-  .town-search .primary-button {
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
-}
-
 .town-picker {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .65rem;
+  min-width: 0;
+}
+
+.town-picker-field {
+  display: grid;
+  align-content: start;
   gap: .25rem;
   min-width: 0;
 }
 
-.town-search .town-picker > span {
+.town-search .town-picker-field > span {
   font-size: .8rem;
   font-weight: 650;
+}
+
+@media (max-width: 360px) {
+  .town-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .town-picker details {
   position: relative;
 }
 
-.town-picker summary {
+.town-picker :is(summary, .town-picker-unavailable) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -91,7 +105,14 @@
   content: "▾";
 }
 
-.town-picker summary span {
+.town-picker .town-picker-unavailable {
+  width: 100%;
+  text-align: start;
+  cursor: default;
+  opacity: .7;
+}
+
+.town-picker :is(summary, .town-picker-unavailable) span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -101,9 +122,10 @@
   position: absolute;
   z-index: 4;
   top: calc(100% + .25rem);
-  inset-inline-start: 0;
+  inset-inline-end: 0;
   width: min(20rem, 100%);
   min-width: min(16rem, calc(100vw - 4rem));
+  box-sizing: border-box;
   padding: .65rem;
   border: 1px solid #c7cbbf;
   border-radius: .55rem;

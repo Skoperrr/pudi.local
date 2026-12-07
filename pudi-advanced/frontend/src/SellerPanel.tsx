@@ -32,6 +32,7 @@ export default function SellerPanel({ onChanged }: { onChanged: () => void }) {
   const [listings, setListings] = useState<SellerListing[]>([]);
   const [editing, setEditing] = useState<SellerListing | null>(null);
   const [pickup, setPickup] = useState<Town>();
+  const [province, setProvince] = useState("");
   const [formVersion, setFormVersion] = useState(0);
   const [loadVersion, setLoadVersion] = useState(0);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
@@ -59,7 +60,9 @@ export default function SellerPanel({ onChanged }: { onChanged: () => void }) {
   }
   function resetForm(listing: SellerListing | null = null) {
     setEditing(listing);
-    setPickup(listing ? SOUTH_AFRICAN_TOWNS.find((town) => town.label === listing.town) : undefined);
+    const town = listing ? SOUTH_AFRICAN_TOWNS.find((town) => town.label === listing.town) : undefined;
+    setProvince(town?.province ?? "");
+    setPickup(town);
     setFormVersion(v => v + 1);
   }
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -114,7 +117,10 @@ export default function SellerPanel({ onChanged }: { onChanged: () => void }) {
           <label>Age (months)<input type="number" name="age" required min="0" max="480" defaultValue={editing?.age_months ?? undefined} /></label>
           <label>Quantity<input type="number" name="quantity" required min="1" max="10000" defaultValue={editing?.quantity ?? 1} /></label>
           <label>Price per animal (R)<input name="price" inputMode="decimal" required defaultValue={editing ? (editing.price_cents / 100).toFixed(2) : undefined} /></label>
-          <TownPicker label="Pickup area" area={pickup} onSelect={setPickup} />
+          <div className="seller-wide">
+            <TownPicker label="Pickup town or city" province={province} area={pickup}
+              onProvinceChange={(next) => { setProvince(next); setPickup(undefined); }} onSelect={setPickup} />
+          </div>
           {options.photo_hosts.length > 0 && <label>Direct photo link (optional)<input name="image_url" type="url" placeholder="https://…" defaultValue={editing?.image_url ?? ""} /><small>Approved hosts: {options.photo_hosts.join(", ")}</small></label>}
           <label className="seller-wide">Private notes (optional)<textarea name="description" rows={3} maxLength={800} defaultValue={editing?.description} /></label>
           <fieldset className="seller-wide seller-purpose"><legend>Purpose</legend>{purposes.map(p => <label key={p}><input type="checkbox" name="purpose" value={p} defaultChecked={editing?.purpose.includes(p)} /> {p}</label>)}</fieldset>

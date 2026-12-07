@@ -35,12 +35,15 @@ export default function App() {
     geoRequest.current++;
     setLocating(false);
     setArea(DEFAULT_TOWN);
+    setProvince(DEFAULT_TOWN.province);
     setParams({ longitude: DEFAULT_TOWN.longitude, latitude: DEFAULT_TOWN.latitude, radiusKm: 50, verifiedOnly: false });
     setLocationNotice("");
     setMapOpen(false);
     setSelected(null);
   }
   const [area, setArea] = useState<SearchArea>(DEFAULT_TOWN);
+  const [province, setProvince] = useState(DEFAULT_TOWN.province);
+  const matchingArea = (area.province ?? "") === province ? area : undefined;
   const [params, setParams] = useState<SearchParams>({ longitude: DEFAULT_TOWN.longitude, latitude: DEFAULT_TOWN.latitude, radiusKm: 50, verifiedOnly: false });
   const [locationNotice, setLocationNotice] = useState("");
   const [locating, setLocating] = useState(false);
@@ -69,6 +72,13 @@ export default function App() {
     setParams((current) => ({ ...current, latitude: next.latitude, longitude: next.longitude }));
   }
 
+  function changeProvince(next: string) {
+    geoRequest.current++;
+    setLocating(false);
+    setLocationNotice("");
+    setProvince(next);
+  }
+
   function selectTown(town: Town) {
     geoRequest.current++;
     setLocating(false);
@@ -86,6 +96,7 @@ export default function App() {
     setLocationNotice("");
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       if (geoRequest.current !== request) return;
+      setProvince("");
       applyArea({ id: "current-location", label: "Your location", latitude: coords.latitude, longitude: coords.longitude });
       setLocating(false);
     }, (error) => {
@@ -117,15 +128,16 @@ export default function App() {
             <p className="eyebrow green-eyebrow">Rooted in community. Built for local trade.</p>
             <h1>Good stock.<br /><em>Closer to home.</em></h1>
             <p className="hero-intro">Cattle, sheep and pudi from farmers around you. Find your next herd, one local connection at a time.</p>
-            <form className="hero-search town-search" aria-label="Find livestock by area" onSubmit={(event) => { event.preventDefault(); document.getElementById("marketplace")?.scrollIntoView(); document.getElementById("marketplace-heading")?.focus({ preventScroll: true }); }}>
-              <TownPicker label="Search area" area={area} onSelect={selectTown} />
+            <form className="hero-search town-search" aria-label="Find livestock by area" onSubmit={(event) => { event.preventDefault(); if (!matchingArea) return; document.getElementById("marketplace")?.scrollIntoView(); document.getElementById("marketplace-heading")?.focus({ preventScroll: true }); }}>
+              <TownPicker label="Town or city" province={province} area={matchingArea}
+                onProvinceChange={changeProvince} onSelect={selectTown} />
               <label>
                 <span>Distance</span>
                 <select value={params.radiusKm} onChange={(event) => setRadius(Number(event.currentTarget.value))}>
                   {[25, 50, 100, 200].map((km) => <option value={km} key={km}>{km} km</option>)}
                 </select>
               </label>
-              <button type="submit" className="primary-button"><span aria-hidden="true">⌕</span> Find livestock</button>
+              <button type="submit" className="primary-button" disabled={!matchingArea}><span aria-hidden="true">⌕</span> Find livestock</button>
             </form>
             <div className="location-options">
               <button type="button" className="text-button" onClick={useMyLocation} disabled={locating}>{locating ? "Finding your location…" : "Use my location"}</button>
