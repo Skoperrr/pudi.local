@@ -48,6 +48,8 @@ function appShellPrecache(): Plugin {
 }
 export default defineConfig({
   plugins: [react(), tailwindcss(), appShellPrecache()],
+  // This service uses Tailwind’s Vite plugin, not the sibling Next.js PostCSS pipeline.
+  css: { postcss: { plugins: [] } },
   server: {
     allowedHosts: ["workspace-ohlmdaot.v0.build", "sb-7ijmx652g040.vercel.run"],
     proxy: { "/api": { target: "http://127.0.0.1:8000", ws: true } },

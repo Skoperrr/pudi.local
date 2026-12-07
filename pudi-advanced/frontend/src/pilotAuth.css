@@ -1,0 +1,19 @@
+.pudi-auth {
+  background: #f8f6ee;
+  border: 1px solid #d5d9cd;
+  border-radius: 0.8rem;
+  color: #273b2c;
+  padding: 1rem;
+  margin-block: 0.8rem;
+}
+.pudi-auth > form, .pudi-auth > form label { display: grid; gap: 0.55rem; }
+.pudi-auth > form { justify-items: start; }
+.pudi-auth input { width: min(28rem, 100%); min-height: 2.75rem; border: 1px solid #5e675e; border-radius: 0.5rem; padding-inline: 0.6rem; background: #fff; }
+.pudi-auth > p + button { margin-top: 0.55rem; }
+.pudi-auth [role="alert"] { margin-top: 0.5rem; color: #8b3525; }
+.pudi-inbox-header { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; flex-wrap: wrap; }
+.pudi-inbox-header h3 { font-weight: 700; }
+.pudi-inbox-list { display: grid; gap: 0.35rem; padding: 0; list-style: none; }
+.pudi-inbox-list button { text-align: left; min-height: 2.75rem; width: 100%; padding: 0.35rem 0.7rem; border-radius: 0.5rem; border: 1px solid #d5d9cd; }
+.pudi-inbox-list button span { display: block; font-size: 0.9rem; }
+.pudi-inbox-list button[aria-pressed="true"] { background-color: #dce5d6; border-color: #5e675e; }

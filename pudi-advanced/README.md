@@ -6,7 +6,7 @@ PostgreSQL/PostGIS SQL, async FastAPI radius search and participant-authorized c
 
 Import the GitHub repository as one Vercel project with the root directory set to the repository root. The root `vercel.json` serves the Vite marketplace at `/`, routes `/api/*` to FastAPI, and keeps the Next.js placeholder internal. The browser uses same-origin API and WebSocket URLs. Vite's localhost proxy is for standalone development from `frontend`.
 
-For live mode, set `DATABASE_URL`, `REDIS_URL`, `CURSOR_SIGNING_KEY`, and `ALLOWED_ORIGINS` in the appropriate Vercel environments and apply the database migrations below. Set `ALLOWED_ORIGINS` to a JSON array of exact origins, for example `["https://your-domain.example"]`. Set `VITE_MAPBOX_ACCESS_TOKEN` before the frontend build to enable the live map. Live chat also requires the login integration described below.
+For live mode, set `DATABASE_URL`, `REDIS_URL`, `CURSOR_SIGNING_KEY`, and `ALLOWED_ORIGINS` in the appropriate Vercel environments and apply the database migrations below. Set `ALLOWED_ORIGINS` to a JSON array of exact origins, for example `["https://your-domain.example"]`. Set `VITE_MAPBOX_ACCESS_TOKEN` before the frontend build to enable the live map. For invite-only buyer/seller sign-in and the pilot checklist, see [PILOT_AUTH.md](PILOT_AUTH.md).
 
 Run `vercel dev` from the repository root to test the combined routing. For local API testing, use development database and Redis credentials and include the exact origin printed by the CLI in `ALLOWED_ORIGINS`.
 
@@ -16,13 +16,13 @@ Run `database/001_schema.sql` once as a migration administrator with PostGIS ins
 
 Run `database/002_runtime_privileges.sql` once as a DBA and grant its `pudi_api` group role to your API's PostgreSQL login role. Keep account verification and session creation under separate trusted service credentials. API credentials do not receive permission to verify users or edit listings. Use a separate administrator DSN for migrations, not the runtime DSN.
 
-`database/search_50km.sql` is the exact parameterized 50km query: $1 longitude, $2 latitude. `backend/search.sql` adds purpose/category/verification filtering and signed keyset pagination. `location geometry(Point,4326)` stores WGS84 coordinates in degrees. Radius queries cast to geography for metre-based geodesic distances and use the matching active-listing geography expression GiST index. The ordinary geometry GiST index also exists as requested; it cannot accelerate the geography cast by itself.
+`database/search_50km.sql` is the exact parameterized 50km query: $1 longitude, $2 latitude. `backend/search.sql` adds purpose/category/verification filtering and signed keyset pagination. `location geometry(Point,4326)` stores WGS84 coordinates in degrees. The live search filters and sorts on approximate display points using the active public-geography GiST index in migration 003. The legacy standalone 50 km SQL example is not the public search contract.
 
 After imports run `ANALYZE livestock_listings`. Verify the spatial index with representative `EXPLAIN (ANALYZE, BUFFERS)` queries. On a populated production table, build indexes with `CREATE INDEX CONCURRENTLY` outside a transaction rather than running the bootstrap migration. Spatial indexing narrows radius candidates; exact distance ordering still sorts those candidates. Do not replace exact nearest ordering with geography KNN sphere ordering without considering the accuracy difference.
 
 `purpose` is a nonempty enum array: `breeding`, `slaughter`, `ceremonial`, `lobola`. `is_verified_seller` is mirrored by triggers from `app_users.seller_verified_at`; the API reads the user record authoritatively. Identity verification is not proof of animal ownership or health. Do not accept this flag from listing-creation payloads.
 
-Discovery returns a snapped approximate display point, not the precise geometry. Distance/radius searches can still reveal location information across repeated queries; apply rate limiting and a deliberate location-disclosure policy if exact farm privacy is required.
+Discovery returns a snapped display point and derives its distances from that same coarse point. Seller tools accept supported towns only and do not request farm coordinates.
 
 ## Backend API
 
@@ -83,7 +83,13 @@ Set VITE_MAPBOX_ACCESS_TOKEN to your Mapbox public `pk.` token, restricted to yo
 - `ChatPanel.tsx`: conversation creation, cookies, WSS reconnect, history recovery, deduplication and explicit retry.
 - `App.tsx`: working discovery surface, filters, coordinate form, loaded result list and accessible native listing dialog.
 
-Coordinates are developer-facing inputs in this integration harness. Replace them with your existing town/geocoder picker in the customer-facing Site while retaining SearchParams and the server query contract.
+The customer app offers a curated Limpopo town picker and optional browser location. Search and listing cards work without opening the map. The default demo remains fictional; pilot users explicitly enter live mode.
+
+## Seller listings and pilot chat
+
+Apply `003_seller_listings.sql` and `004_pilot_auth.sql` after 001 and 002 in staging first. Live authenticated users can post stock, edit active listings, reconfirm availability and mark stock sold. Older stock without a confirmation is labelled accordingly. Do not put street addresses in public titles or public photo filenames. Use an approved image CDN or bucket; set `PUDI_LISTING_PHOTO_HOSTS` to its exact comma-separated public hostnames to enable optional direct image links. Publish only images approved by the farmer and strip embedded location metadata before upload. The app does not provide photo hosting.
+
+The pilot browser uses HTTP POST to send messages and polls the existing authorized history endpoint, so it does not depend on a persistent WebSocket. Both transports share the same per-user limit and idempotent message storage. The account inbox shows only conversations the signed-in account participates in. For a staging check, use two isolated pilot accounts: seller posts a listing, buyer finds it and sends a message, seller replies from the inbox, and the listing disappears from new search results once sold. Keep real onboarding and contact outside these code changes, and do not accept payments in the pilot.
 
 ## Offline/PWA configuration
 

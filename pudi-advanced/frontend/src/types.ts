@@ -5,6 +5,8 @@ export type ListingProperties = {
   title: string;
   category: Category;
   breed: string;
+  age_months?: number | null;
+  availability_confirmed_at?: string | null;
   town: string;
   price_cents: number;
   quantity: number;
@@ -40,3 +42,9 @@ export const money = (cents: number) =>
   new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" }).format(
     cents / 100,
   );
+
+export function confirmedAvailability(value: string | null | undefined) {
+  const date = value ? new Date(value) : null;
+  if (!date || !Number.isFinite(date.getTime())) return "Availability not yet confirmed";
+  return "Availability confirmed " + new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeZone: "Africa/Johannesburg" }).format(date);
+}

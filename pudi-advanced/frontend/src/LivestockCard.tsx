@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ListingFeature } from "./types";
-import { money } from "./types";
+import { confirmedAvailability, money } from "./types";
 export function CardFrame({
   image,
   children,
@@ -18,9 +18,11 @@ export function CardFrame({
 export function LivestockCard({
   listing,
   onSelect,
+  demo = false,
 }: {
   listing: ListingFeature;
   onSelect: (l: ListingFeature) => void;
+  demo?: boolean;
 }) {
   const p = listing.properties;
   return (
@@ -30,6 +32,7 @@ export function LivestockCard({
           <img
             loading="lazy"
             src={p.image_url}
+            referrerPolicy="no-referrer"
             alt={`${p.breed} ${p.category}`}
             className="h-full w-full object-cover"
           />
@@ -59,6 +62,7 @@ export function LivestockCard({
       <p className="min-h-6 text-sm capitalize text-[#5E675E]">
         {p.purpose.join(" · ")} · {p.quantity} available
       </p>
+      {!demo && <p className="text-xs text-[#5E675E]">{confirmedAvailability(p.availability_confirmed_at)}</p>}
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-[#D5D9CD] pt-3 text-xs">
         <span>{p.seller_name}</span>
         {p.is_verified_seller && (
