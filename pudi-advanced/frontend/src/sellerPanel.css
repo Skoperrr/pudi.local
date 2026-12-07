@@ -1,0 +1,12 @@
+.seller-panel{margin:1rem 0 2rem;padding:1.2rem;border:1px solid #d6d8cb;background:#fdfcf8;border-radius:.6rem}
+.seller-panel>summary{font-weight:700;cursor:pointer}
+.seller-panel :is(p,h3){margin:.8rem 0}
+.seller-fields,.seller-purpose{border:0;padding:0;min-width:0}
+.seller-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.seller-fields>label{display:grid;gap:.25rem}
+.seller-fields :is(input:not([type=checkbox]),select,textarea){border:1px solid #798477;border-radius:.35rem;background:#fff;padding:.55rem;max-width:100%}
+.seller-fields .seller-wide{grid-column:1/-1}
+.seller-actions,.seller-purpose{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}
+.seller-stock{list-style:none;padding:0}
+.seller-stock li{padding:.7rem 0;border-bottom:1px solid #d6d8cb}
+@media(max-width:550px){.seller-fields{grid-template-columns:1fr}}

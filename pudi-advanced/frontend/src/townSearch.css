@@ -1,0 +1,59 @@
+.hero-search.town-search {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(5rem, auto) auto;
+  align-items: end;
+  gap: .55rem;
+}
+.town-search label {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+  font-size: .8rem;
+  font-weight: 650;
+}
+.town-search select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .35rem .5rem;
+  border: 1px solid #c7cbbf;
+  border-radius: .55rem;
+  background: #fff;
+  color: #253a2b;
+}
+.town-search .primary-button {
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+.location-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .65rem;
+  align-items: center;
+  margin-top: .65rem;
+  font-size: .85rem;
+}
+.location-options button {
+  min-height: 2.75rem;
+}
+.optional-area-map {
+  padding: 1rem;
+}
+.optional-area-map button {
+  min-height: 2.75rem;
+}
+.optional-area-map [id="livestock-map"] {
+  margin-top: .85rem;
+}
+.optional-area-map p {
+  margin: .5rem 0 0;
+}
+@media (max-width: 550px) {
+  .hero-search.town-search {
+    grid-template-columns: minmax(0, 1fr) minmax(5rem, auto);
+  }
+  .town-search .primary-button {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}

@@ -20,8 +20,12 @@ from redis.exceptions import RedisError
 
 if __package__:
     from .cursors import decode_cursor, encode_cursor, fingerprint
+    from .seller import seller_router
+    from .pilot_auth import create_pilot_auth_router
 else:
     from cursors import decode_cursor, encode_cursor, fingerprint
+    from seller import seller_router
+    from pilot_auth import create_pilot_auth_router
 
 log = logging.getLogger("pudi")
 SEARCH_SQL = Path(__file__).with_name("search.sql").read_text()
@@ -35,6 +39,8 @@ class Settings(BaseSettings):
     cursor_signing_key: SecretStr
     session_cookie: str = "__Host-pudi_session"
     redis_namespace: str = "pudi:production"
+    pilot_auth_enabled: bool = False
+    pudi_listing_photo_hosts: str = ""
 
     @field_validator("cursor_signing_key")
     @classmethod
@@ -199,7 +205,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Pudi livestock API", lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins,
-                       allow_credentials=True, allow_methods=["GET", "POST"],
+                       allow_credentials=True, allow_methods=["GET", "POST", "PUT"],
                        allow_headers=["Authorization", "Content-Type"])
 
     @app.middleware("http")
@@ -222,6 +228,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(403, "Origin not allowed")
         return user_id, digest
 
+    app.include_router(seller_router(authenticated, settings.pudi_listing_photo_hosts))
+    app.include_router(create_pilot_auth_router(settings, authenticated))
+
     @app.get("/api/listings/nearby")
     async def nearby(request: Request,
                      longitude: Annotated[float, Query(ge=-180, le=180, allow_inf_nan=False)],
@@ -231,7 +240,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                      verified_only: bool = False,
                      limit: Annotated[int, Query(ge=1, le=100)] = 50,
                      cursor: Annotated[str | None, Query(max_length=1024)] = None):
-        filters = {"longitude": longitude, "latitude": latitude, "radius_km": radius_km,
+        filters = {"distance_basis": "display-v1", "longitude": longitude, "latitude": latitude, "radius_km": radius_km,
                    "category": category.value if category else None,
                    "purpose": purpose.value if purpose else None, "verified_only": verified_only}
         qhash = fingerprint(filters)
@@ -254,6 +263,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             features.append({"type": "Feature", "id": str(row["id"]), "geometry": row["geometry"],
                              "properties": {"title": row["title"], "category": row["category"],
                                             "breed": row["breed"], "town": row["town"],
+                                            "age_months": row.get("age_months"),
+                                            "availability_confirmed_at": (row["availability_confirmed_at"].isoformat()
+                                                if row.get("availability_confirmed_at") else None),
                                             "price_cents": row["price_cents"], "quantity": row["quantity"],
                                             "image_url": row["image_url"], "purpose": row["purpose"],
                                             "seller_name": row["seller_name"],
@@ -309,6 +321,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "next_after_id": str(page[-1]["id"]) if page else str(after_id or 0),
                 "next_before_id": str(page[0]["id"]) if page and len(rows)>limit and after_id is None else None}
 
+    async def count_chat_message(redis, user_id):
+        bucket = int(time.time()) // 60
+        return await redis.eval(RATE_LUA, 1, f"{settings.redis_namespace}:chat-rate:{user_id}:{bucket}", 65)
+
+    @app.post("/api/conversations/{conversation_id}/messages")
+    async def send_message_http(conversation_id: UUID, body: MessageIn, request: Request,
+                                auth: tuple[UUID, bytes] = Depends(authenticated)):
+        user_id, digest = auth
+        pool = request.app.state.pool
+        if await participant(pool, digest, conversation_id) != user_id:
+            raise HTTPException(404, "Conversation not found")
+        try:
+            count = await count_chat_message(request.app.state.redis, user_id)
+        except RedisError as exc:
+            raise HTTPException(503, "Messaging is unavailable. Try again.") from exc
+        if count > 30:
+            raise HTTPException(429, "Limit: 30 messages per minute.", headers={"Retry-After": "60"})
+        try:
+            return await persist_message(pool, conversation_id, user_id, body)
+        except PermissionError as exc:
+            raise HTTPException(404, "Conversation not found") from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     @app.websocket("/api/ws/conversations/{conversation_id}")
     async def chat(ws: WebSocket, conversation_id: UUID):
         # Browsers send an HttpOnly session cookie. No tokens in query strings.
@@ -346,8 +382,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if await participant(pool, digest, conversation_id) != user_id:
                     await ws.close(code=1008)
                     return
-                bucket = int(time.time())//60
-                count = await redis.eval(RATE_LUA, 1, f"{settings.redis_namespace}:chat-rate:{user_id}:{bucket}", 65)
+                count = await count_chat_message(redis, user_id)
                 if count > 30:
                     await send({"type": "error", "code": "rate_limited", "detail": "Limit: 30 messages per minute."})
                     continue

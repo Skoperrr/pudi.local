@@ -5,15 +5,16 @@ WITH buyer AS (
 ), nearby AS (
     SELECT l.id,l.title,l.category::text,l.breed,l.town,
            (l.price_zar*100)::bigint AS price_cents,l.quantity,l.image_url,
-           l.purpose::text[],u.display_name AS seller_name,
+           l.purpose::text[], l.age_months, l.availability_confirmed_at,
+           u.display_name AS seller_name,
            (u.seller_verified_at IS NOT NULL) AS is_verified_seller,
            ST_AsGeoJSON(l.display_location)::jsonb AS geometry,
-           ST_Distance(l.location::geography,b.point) AS distance_m
+           ST_Distance(l.display_location::geography,b.point) AS distance_m
     FROM livestock_listings l
     JOIN app_users u ON u.id=l.seller_id AND u.disabled_at IS NULL
     CROSS JOIN buyer b
     WHERE l.status='active'
-      AND ST_DWithin(l.location::geography,b.point,$3::double precision)
+      AND ST_DWithin(l.display_location::geography,b.point,$3::double precision)
       AND ($4::livestock_category IS NULL OR l.category=$4::livestock_category)
       AND ($5::listing_purpose IS NULL OR l.purpose @> ARRAY[$5::listing_purpose])
       -- User record is authoritative even if a denormalized mirror drifts.
