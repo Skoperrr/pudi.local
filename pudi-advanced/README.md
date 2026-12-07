@@ -83,7 +83,9 @@ Set VITE_MAPBOX_ACCESS_TOKEN to your Mapbox public `pk.` token, restricted to yo
 - `ChatPanel.tsx`: conversation creation, cookies, WSS reconnect, history recovery, deduplication and explicit retry.
 - `App.tsx`: working discovery surface, filters, coordinate form, loaded result list and accessible native listing dialog.
 
-The customer app offers a curated Limpopo town picker and optional browser location. Search and listing cards work without opening the map. The default demo remains fictional; pilot users explicitly enter live mode.
+Buyers can search by town or province or use optional browser location. Sellers choose a pickup town from the same catalogue, and FastAPI uses its approximate town centre. Search and listing cards work without opening the map. Fictional demo listings remain in Limpopo. Pilot users explicitly enter live mode.
+
+Town data comes from the [GeoNames South Africa extract](https://download.geonames.org/export/dump/ZA.zip) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The catalogue includes populated places with at least 500 residents, administrative seats and the original pilot towns. Selection, naming, disambiguation and formatting were adapted for Pudi Local. To refresh both deployment copies from a downloaded archive, run `python pudi-advanced/scripts/import_towns.py /path/to/ZA.zip` from the repository root.
 
 ## Seller listings and pilot chat
 

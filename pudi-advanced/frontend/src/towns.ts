@@ -1,20 +1,42 @@
-// Approximate town centres for the Limpopo pilot, not pickup or farm addresses.
-export type SearchArea = { id: string; label: string; latitude: number; longitude: number };
+import catalog from "./town-catalog.json" with { type: "json" };
 
-export const LIMPOPO_TOWNS: readonly SearchArea[] = [
-  { id: "bela-bela", label: "Bela-Bela", latitude: -24.885, longitude: 28.295 },
-  { id: "giyani", label: "Giyani", latitude: -23.303, longitude: 30.718 },
-  { id: "jane-furse", label: "Jane Furse", latitude: -24.761, longitude: 29.87 },
-  { id: "lephalale", label: "Lephalale", latitude: -23.683, longitude: 27.744 },
-  { id: "lebowakgomo", label: "Lebowakgomo", latitude: -24.294, longitude: 29.482 },
-  { id: "makhado", label: "Louis Trichardt (Makhado)", latitude: -23.043, longitude: 29.904 },
-  { id: "modimolle", label: "Modimolle", latitude: -24.702, longitude: 28.407 },
-  { id: "mokopane", label: "Mokopane", latitude: -24.184, longitude: 29.009 },
-  { id: "musina", label: "Musina", latitude: -22.349, longitude: 30.041 },
-  { id: "phalaborwa", label: "Phalaborwa", latitude: -23.948, longitude: 31.141 },
-  { id: "polokwane", label: "Polokwane", latitude: -23.9045, longitude: 29.4689 },
-  { id: "thohoyandou", label: "Thohoyandou", latitude: -22.945, longitude: 30.485 },
-  { id: "tzaneen", label: "Tzaneen", latitude: -23.833, longitude: 30.163 },
+export type SearchArea = { id: string; label: string; latitude: number; longitude: number; province?: string };
+export type Town = SearchArea & { province: string; aliases?: string[] };
+
+export const SOUTH_AFRICAN_TOWNS: readonly Town[] = catalog;
+export const DEFAULT_TOWN = SOUTH_AFRICAN_TOWNS.find((town) => town.id === "polokwane")!;
+
+const provinceCentres = [
+  "Polokwane", "Johannesburg", "Cape Town", "Durban", "Gqeberha",
+  "Bloemfontein", "Mbombela", "Kimberley", "Mahikeng",
 ];
+const suggestedTowns = provinceCentres.flatMap((name) =>
+  SOUTH_AFRICAN_TOWNS.filter((town) => town.label === name),
+);
 
-export const DEFAULT_TOWN = LIMPOPO_TOWNS.find((town) => town.id === "polokwane")!;
+function normalize(value: string) {
+  return value.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+const index = SOUTH_AFRICAN_TOWNS.map((town) => {
+  const names = [town.label, ...(town.aliases ?? [])].map(normalize);
+  return { town, names, words: normalize([town.province, ...names].join(" ")).split(" ") };
+});
+
+export function searchTowns(input: string) {
+  const query = normalize(input);
+  if (!query) return suggestedTowns;
+  const terms = query.split(" ");
+  return index.flatMap(({ town, names, words }) => {
+    if (!terms.every((term) => words.some((word) => word.startsWith(term)))) return [];
+    const rank = names.includes(query) ? 0 : names.some((name) => name.startsWith(query)) ? 1 : 2;
+    return [{ town, rank }];
+  }).sort((a, b) => a.rank - b.rank).slice(0, 12).map(({ town }) => town);
+}
+
+export function townCaption(town: SearchArea) {
+  return town.province && !town.label.endsWith(`(${town.province})`)
+    ? `${town.label}, ${town.province}`
+    : town.label;
+}

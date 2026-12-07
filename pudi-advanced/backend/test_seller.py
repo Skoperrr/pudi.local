@@ -90,6 +90,16 @@ class SellerTests(unittest.TestCase):
         self.assertEqual(tuple(args[-2:]), SELLER_TOWNS["Polokwane"])
         self.assertEqual(self.pool.queries[1][1], SELLER_A)
 
+    def test_nationwide_pickup_town_uses_server_catalogue_coordinates(self):
+        options = self.client.get("/api/seller/options", headers=self.seller).json()
+        self.assertIn("Cape Town", options["towns"])
+        town = "Middelburg (Eastern Cape)"
+        response = self.client.post(self.listings, headers=self.seller, json={**BODY, "town": town})
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(tuple(self.pool.queries[0][-2:]), (25.00633, -31.49285))
+        self.assertEqual(self.client.post(self.listings, headers=self.seller,
+                                         json={**BODY, "town": "Middelburg"}).status_code, 422)
+
     def test_no_client_owner_verification_or_exact_gps(self):
         for extra in ({"seller_id": str(SELLER_B)}, {"is_verified_seller": True}, {"longitude": 29.5}):
             r = self.client.post(self.listings, headers=self.seller, json={**BODY, **extra})
